@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kỷ Niệm Lớp 7B5</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fdf4;
+            color: #333;
+        }
+        .memory-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer; /* Thêm con trỏ để người dùng biết có thể click */
+        }
+        .memory-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            display: none; /* Ẩn ban đầu */
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .message-box {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 2000;
+            text-align: center;
+        }
+        .message-box button {
+            background-color: #10b981;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            cursor: pointer;
+        }
+
+        /* Ẩn input file gốc */
+        #memoryFile {
+            display: none;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            max-width: 90%;
+            max-height: 90%;
+            overflow: auto;
+            position: relative;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+        .modal-close-btn {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #333;
+            padding: 0.25rem;
+            border-radius: 50%;
+            transition: background-color 0.2s ease;
+        }
+        .modal-close-btn:hover {
+            background-color: #eee;
+        }
+        .modal-media {
+            max-width: 100%;
+            max-height: 70vh; /* Giới hạn chiều cao để không bị tràn màn hình */
+            object-fit: contain; /* Đảm bảo ảnh/video hiển thị đầy đủ */
+            margin: 0 auto; /* Căn giữa ảnh/video */
+            display: block; /* Để margin auto hoạt động */
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Phần Header -->
+    <header class="bg-white shadow-md py-6 mb-8 rounded-b-2xl">
+        <div class="container mx-auto px-6 text-center">
+            <h1 class="text-5xl font-extrabold text-teal-700 mb-2">
+                Kỷ Niệm Lớp 7B5
+            </h1>
+            <p class="text-xl text-gray-600">
+                Bước ngoặt và tình bạn - Cùng nhau tạo nên lịch sử!
+            </p>
+            <a href="index.html" class="mt-4 inline-block text-teal-600 hover:text-teal-800 font-semibold">
+                &larr; Quay lại Hành Trình Cấp 2
+            </a>
+        </div>
+    </header>
+
+    <!-- Thanh Điều Hướng (Cố định) -->
+    <nav class="sticky top-0 z-10 py-3 bg-white shadow-sm border-b border-gray-200">
+        <div class="container mx-auto px-6 flex justify-center space-x-6">
+            <a href="#upload-section" class="px-4 py-2 rounded-full text-teal-600 hover:bg-teal-100 font-semibold">Thêm Kỷ Niệm</a>
+            <a href="#memories-display" class="px-4 py-2 rounded-full text-teal-600 hover:bg-teal-100 font-semibold">Xem Kỷ Niệm</a>
+        </div>
+    </nav>
+
+    <!-- Phần Nội dung chính -->
+    <main class="container mx-auto px-6 py-10 flex-grow">
+
+        <!-- Phần Upload Kỷ Niệm -->
+        <section id="upload-section" class="bg-white p-8 rounded-3xl shadow-xl mb-16">
+            <h2 class="text-4xl font-bold text-center text-teal-700 mb-8">
+                Gửi Kỷ Niệm Của Bạn
+            </h2>
+            <div class="max-w-xl mx-auto space-y-6">
+                <div class="text-center text-gray-700">
+                    <p class="mb-2">Bạn đang đăng nhập với vai trò: <span id="currentUserId" class="font-bold text-teal-600">Đang tải...</span></p>
+                    <button id="googleSignInBtn" class="bg-blue-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-blue-700 transition-colors duration-300 flex items-center justify-center mx-auto">
+                        <!-- Icon Google mới -->
+                        <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 4.5c2.31 0 4.31 1.01 5.75 2.62l-1.42 1.42c-1.09-1.04-2.52-1.64-4.33-1.64-3.07 0-5.57 2.5-5.57 5.57s2.5 5.57 5.57 5.57c2.61 0 4.14-1.78 4.33-4.05h-4.33V11.7h7.89c.09.52.14 1.05.14 1.6 0 4.71-3.22 8.05-8 8.05-4.42 0-8-3.58-8-8s3.58-8 8-8z"/>
+                        </svg>
+                        Đăng nhập với Google
+                    </button>
+                </div>
+                
+                <form id="uploadForm" class="space-y-6">
+                    <div>
+                        <label for="memoryFile" class="block text-lg font-medium text-gray-700 mb-2">Chọn ảnh hoặc video:</label>
+                        <!-- Input file gốc (đã ẩn) -->
+                        <input type="file" id="memoryFile" accept="image/*,video/*" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500" required>
+                        
+                        <!-- Nút tùy chỉnh để chọn file -->
+                        <button type="button" id="customFileButton" class="w-full bg-gray-200 text-gray-700 py-3 px-6 rounded-lg font-bold text-lg hover:bg-gray-300 transition-colors duration-300 flex items-center justify-center">
+                            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                            </svg>
+                            Chọn tệp
+                        </button>
+                        <span id="fileNameDisplay" class="block text-sm text-gray-500 mt-2 text-center">Chưa có tệp nào được chọn.</span>
+                    </div>
+                    <div>
+                        <label for="memoryDescription" class="block text-lg font-medium text-gray-700 mb-2">Mô tả kỷ niệm:</label>
+                        <textarea id="memoryDescription" rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500" placeholder="Kể về kỷ niệm này nhé..."></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-teal-600 text-white py-3 px-6 rounded-lg font-bold text-xl hover:bg-teal-700 transition-colors duration-300 flex items-center justify-center">
+                        <span id="uploadButtonText">Tải Lên Kỷ Niệm</span>
+                        <div id="uploadLoader" class="loader ml-3"></div>
+                    </button>
+                    <p id="uploadStatus" class="text-center mt-4 text-sm font-medium"></p>
+                </form>
+            </div>
+        </section>
+
+        <!-- Phần Hiển Thị Kỷ Niệm -->
+        <section id="memories-display" class="bg-white p-8 rounded-3xl shadow-xl">
+            <h2 class="text-4xl font-bold text-center text-teal-700 mb-10">
+                Album Kỷ Niệm Lớp 7B5
+            </h2>
+            <div id="memoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
+                <!-- Kỷ niệm sẽ được tải từ Firebase tại đây -->
+                <div class="memory-card bg-gray-50 p-6 rounded-xl shadow-lg border border-gray-200 text-center"
+                    data-url="https://placehold.co/600x400/A7F3D0/333333?text=7B5+Mẫu"
+                    data-type="image"
+                    data-description="Đây là một kỷ niệm mẫu. Hãy upload kỷ niệm thật của lớp mình nhé!">
+                    <img src="https://placehold.co/600x400/A7F3D0/333333?text=7B5+Mẫu" alt="Kỷ niệm mẫu" class="w-full h-52 object-cover rounded-lg mb-5 border-2 border-green-300">
+                    <h3 class="text-2xl font-semibold text-teal-600 mb-3">Kỷ niệm mẫu</h3>
+                    <p class="text-gray-700 text-base leading-relaxed">Đây là một kỷ niệm mẫu. Hãy upload kỷ niệm thật của lớp mình nhé!</p>
+                    <p class="text-sm text-gray-500 mt-4">Ngày: 01/01/2024</p>
+                </div>
+            </div>
+            <div id="noMemoriesMessage" class="text-center text-gray-500 text-lg mt-8 hidden">
+                Chưa có kỷ niệm nào được tải lên. Hãy là người đầu tiên chia sẻ nhé!
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal cho ảnh/video -->
+    <div id="mediaModal" class="modal-overlay">
+        <div class="modal-content">
+            <button id="closeModalBtn" class="modal-close-btn">&times;</button>
+            <div id="modalMediaContainer" class="flex justify-center items-center mb-4">
+                <!-- Media (ảnh/video) sẽ được chèn vào đây -->
+            </div>
+            <p id="modalDescription" class="text-lg text-gray-700 text-center"></p>
+        </div>
+    </div>
+
+    <!-- Message Box -->
+    <div id="messageBox" class="message-box">
+        <p id="messageBoxText" class="text-xl font-semibold"></p>
+        <button id="messageBoxClose">Đóng</button>
+    </div>
+    <div id="messageBoxOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-1999 hidden"></div>
+
+    <!-- Phần Footer -->
+    <footer class="bg-gray-800 text-white py-8 mt-12 rounded-t-2xl">
+        <div class="container mx-auto px-6 text-center">
+            <p class="text-xl mb-3">
+                Lớp 7B5 - Mãi Là Thanh Xuân! ✨
+            </p>
+            <p class="text-base">
+                &copy; 2025 Hành Trình Cấp 2. 
+            </p>
+        </div>
+    </footer>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+        // Thay đổi CLASS_ID này cho từng trang lớp
+        const CLASS_ID = '7B5';
+
+        // Firebase config (Sử dụng cấu hình bạn đã cung cấp)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDVUdJQLj3xYr-gxIutnGqaqiY-WDcipiY",
+            authDomain: "weblop-db55d.firebaseapp.com",
+            projectId: "weblop-db55d",
+            storageBucket: "weblop-db55d.firebasestorage.app",
+            messagingSenderId: "165962237321",
+            appId: "1:165962237321:web:2d2637f9d8cdfeb1fa8d58",
+            measurementId: "G-BRPBL4V55M"
+        };
+        // Lấy appId từ cấu hình Firebase
+        const appId = firebaseConfig.appId.split(':')[1];
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+
+        // Khởi tạo Firebase
+        let app, auth, db, storage;
+        let userId = null;
+        let isAuthReady = false;
+
+        const uploadForm = document.getElementById('uploadForm');
+        const memoryFile = document.getElementById('memoryFile');
+        const memoryDescription = document.getElementById('memoryDescription');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const memoriesGrid = document.getElementById('memoriesGrid');
+        const uploadLoader = document.getElementById('uploadLoader');
+        const uploadButtonText = document.getElementById('uploadButtonText');
+        const noMemoriesMessage = document.getElementById('noMemoriesMessage');
+        const googleSignInBtn = document.getElementById('googleSignInBtn');
+        const currentUserIdDisplay = document.getElementById('currentUserId');
+        const customFileButton = document.getElementById('customFileButton'); // Nút tùy chỉnh
+        const fileNameDisplay = document.getElementById('fileNameDisplay'); // Hiển thị tên file
+
+        // Modal elements
+        const mediaModal = document.getElementById('mediaModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const modalMediaContainer = document.getElementById('modalMediaContainer');
+        const modalDescription = document.getElementById('modalDescription');
+
+
+        const messageBox = document.getElementById('messageBox');
+        const messageBoxText = document.getElementById('messageBoxText');
+        const messageBoxClose = document.getElementById('messageBoxClose');
+        const messageBoxOverlay = document.getElementById('messageBoxOverlay');
+
+        // Hàm hiển thị thông báo tùy chỉnh
+        function showMessage(message) {
+            messageBoxText.textContent = message;
+            messageBox.style.display = 'block';
+            messageBoxOverlay.style.display = 'block';
+        }
+
+        messageBoxClose.addEventListener('click', () => {
+            messageBox.style.display = 'none';
+            messageBoxOverlay.style.display = 'none';
+        });
+
+        // Hàm mở modal
+        function openMediaModal(url, type, description) {
+            console.log('Opening modal with:', { url, type, description }); // Debug log
+            modalMediaContainer.innerHTML = ''; // Xóa nội dung cũ
+            if (type === 'image') {
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = description;
+                img.classList.add('modal-media');
+                modalMediaContainer.appendChild(img);
+            } else if (type === 'video') {
+                const video = document.createElement('video');
+                video.src = url;
+                video.controls = true;
+                video.classList.add('modal-media');
+                modalMediaContainer.appendChild(video);
+            } else {
+                // Xử lý trường hợp type không xác định hoặc không có URL
+                modalMediaContainer.innerHTML = `<p class="text-red-500">Không thể tải nội dung. URL hoặc loại tệp không hợp lệ.</p>`;
+            }
+            modalDescription.textContent = description;
+            mediaModal.classList.add('active');
+            console.log('Modal active class added.'); // Debug log
+        }
+
+        // Hàm đóng modal
+        function closeMediaModal() {
+            mediaModal.classList.remove('active');
+            // Dừng video nếu đang phát khi đóng modal
+            const videoElement = modalMediaContainer.querySelector('video');
+            if (videoElement) {
+                videoElement.pause();
+                videoElement.currentTime = 0;
+            }
+        }
+
+        closeModalBtn.addEventListener('click', closeMediaModal);
+        mediaModal.addEventListener('click', (e) => {
+            // Đóng modal khi click ra ngoài nội dung modal
+            if (e.target === mediaModal) {
+                closeMediaModal();
+            }
+        });
+
+
+        // Khởi tạo Firebase và xác thực người dùng
+        async function initializeFirebase() {
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                storage = getStorage(app);
+
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        // Hiển thị email nếu có, không thì hiển thị ID rút gọn
+                        currentUserIdDisplay.textContent = user.email || `${user.uid.substring(0, 8)}... (Guest)`;
+                        console.log('User signed in:', userId);
+                        isAuthReady = true;
+                        loadMemories(); // Tải kỷ niệm sau khi xác thực
+                    } else {
+                        // Nếu chưa có người dùng nào, thử đăng nhập ẩn danh
+                        try {
+                            await signInAnonymously(auth);
+                            console.log('Signed in anonymously.');
+                        } catch (anonError) {
+                            console.error("Lỗi đăng nhập ẩn danh:", anonError);
+                            showMessage("Không thể đăng nhập ẩn danh. Vui lòng thử lại hoặc đăng nhập bằng Google.");
+                            currentUserIdDisplay.textContent = 'Chưa đăng nhập';
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error("Lỗi khởi tạo Firebase hoặc xác thực:", error);
+                showMessage("Đã xảy ra lỗi khi kết nối. Vui lòng thử lại.");
+            }
+        }
+
+        // Xử lý đăng nhập bằng Google
+        googleSignInBtn.addEventListener('click', async () => {
+            const provider = new GoogleAuthProvider();
+            try {
+                await signInWithPopup(auth, provider);
+                showMessage("Đăng nhập Google thành công!");
+            } catch (error) {
+                console.error("Lỗi đăng nhập Google:", error);
+                showMessage(`Lỗi đăng nhập Google: ${error.message}`);
+            }
+        });
+
+        // Xử lý click vào nút tùy chỉnh để kích hoạt input file
+        customFileButton.addEventListener('click', () => {
+            memoryFile.click(); // Kích hoạt sự kiện click của input file ẩn
+        });
+
+        // Hiển thị tên file đã chọn
+        memoryFile.addEventListener('change', () => {
+            if (memoryFile.files.length > 0) {
+                fileNameDisplay.textContent = `Đã chọn: ${memoryFile.files[0].name}`;
+            } else {
+                fileNameDisplay.textContent = 'Chưa có tệp nào được chọn.';
+            }
+        });
+
+        // Gắn sự kiện click cho lưới kỷ niệm để xử lý click vào các thẻ con
+        // (Sử dụng event delegation để xử lý các phần tử được tạo động)
+        memoriesGrid.addEventListener('click', function(event) {
+            const clickedCard = event.target.closest('.memory-card');
+            if (clickedCard) {
+                const url = clickedCard.dataset.url;
+                const type = clickedCard.dataset.type;
+                const description = clickedCard.dataset.description;
+                openMediaModal(url, type, description);
+            }
+        });
+
+        // Tải kỷ niệm từ Firestore
+        function loadMemories() {
+            if (!db || !isAuthReady) return;
+
+            const memoriesColRef = collection(db, `artifacts/${appId}/public/data/memories`);
+            // Sắp xếp theo timestamp giảm dần để kỷ niệm mới nhất lên đầu
+            const q = query(memoriesColRef, orderBy('timestamp', 'desc'));
+
+            onSnapshot(q, (snapshot) => {
+                memoriesGrid.innerHTML = ''; // Xóa nội dung cũ
+                let hasMemories = false;
+                snapshot.forEach((doc) => {
+                    const memory = doc.data();
+                    if (memory.classId === CLASS_ID) { // Chỉ hiển thị kỷ niệm của lớp hiện tại
+                        hasMemories = true;
+                        const cardHtml = `
+                            <div class="memory-card bg-white p-6 rounded-xl shadow-lg border border-gray-200"
+                                data-url="${memory.url}"
+                                data-type="${memory.type}"
+                                data-description="${memory.description || ''}">
+                                ${memory.type === 'image' ?
+                                    `<img src="${memory.url}" alt="${memory.description}" class="w-full h-52 object-cover rounded-lg mb-5 border-2 border-teal-300">` :
+                                    `<video src="${memory.url}" controls class="w-full h-52 object-cover rounded-lg mb-5 border-2 border-teal-300"></video>`
+                                }
+                                <h3 class="text-2xl font-semibold text-teal-600 mb-3">${memory.description || 'Không có mô tả'}</h3>
+                                <p class="text-gray-700 text-base leading-relaxed">${memory.uploaderId ? `Được gửi bởi: ${memory.uploaderId.substring(0, 8)}...` : ''}</p>
+                                <p class="text-sm text-gray-500 mt-4">Ngày: ${memory.timestamp ? new Date(memory.timestamp.toDate()).toLocaleDateString('vi-VN') : 'Đang cập nhật'}</p>
+                            </div>
+                        `;
+                        memoriesGrid.insertAdjacentHTML('beforeend', cardHtml);
+                    }
+                });
+
+                if (hasMemories) {
+                    noMemoriesMessage.classList.add('hidden');
+                } else {
+                    noMemoriesMessage.classList.remove('hidden');
+                }
+            }, (error) => {
+                console.error("Lỗi khi tải kỷ niệm:", error);
+                showMessage("Không thể tải kỷ niệm. Vui lòng thử lại.");
+            });
+        }
+
+        // Xử lý upload file
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!isAuthReady || !userId) {
+                showMessage("Bạn cần đăng nhập để tải lên kỷ niệm. Vui lòng đăng nhập bằng Google hoặc chờ hệ thống xác thực.");
+                return;
+            }
+
+            const file = memoryFile.files[0];
+            const description = memoryDescription.value.trim();
+
+            if (!file) {
+                showMessage("Vui lòng chọn một tệp (ảnh hoặc video) để tải lên.");
+                return;
+            }
+
+            if (!description) {
+                showMessage("Vui lòng nhập mô tả cho kỷ niệm của bạn.");
+                return;
+            }
+
+            uploadButtonText.textContent = 'Đang tải lên...';
+            uploadLoader.style.display = 'block';
+            uploadForm.querySelector('button[type="submit"]').disabled = true;
+            uploadStatus.textContent = ''; // Xóa trạng thái cũ
+
+            try {
+                const storageRef = ref(storage, `memories/${CLASS_ID}/${file.name}_${Date.now()}`);
+                const uploadTask = uploadBytesResumable(storageRef, file);
+
+                uploadTask.on('state_changed',
+                    (snapshot) => {
+                        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                        uploadStatus.textContent = `Đang tải lên: ${progress.toFixed(0)}%`;
+                    },
+                    (error) => {
+                        console.error("Lỗi upload:", error);
+                        showMessage(`Lỗi tải lên: ${error.message}`);
+                        uploadStatus.textContent = 'Tải lên thất bại!';
+                        uploadButtonText.textContent = 'Tải Lên Kỷ Niệm';
+                        uploadLoader.style.display = 'none';
+                        uploadForm.querySelector('button[type="submit"]').disabled = false;
+                    },
+                    async () => {
+                        const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+                        const fileType = file.type.startsWith('image/') ? 'image' : 'video';
+
+                        await addDoc(collection(db, `artifacts/${appId}/public/data/memories`), {
+                            classId: CLASS_ID,
+                            description: description,
+                            url: downloadURL,
+                            type: fileType,
+                            timestamp: serverTimestamp(),
+                            uploaderId: userId // Lưu ID của người upload
+                        });
+
+                        showMessage("Kỷ niệm đã được tải lên thành công!");
+                        uploadStatus.textContent = 'Tải lên thành công!';
+                        memoryFile.value = ''; // Xóa file đã chọn
+                        memoryDescription.value = ''; // Xóa mô tả
+                        fileNameDisplay.textContent = 'Chưa có tệp nào được chọn.'; // Reset hiển thị tên file
+                        uploadButtonText.textContent = 'Tải Lên Kỷ Niệm';
+                        uploadLoader.style.display = 'none';
+                        uploadForm.querySelector('button[type="submit"]').disabled = false;
+                    }
+                );
+            } catch (error) {
+                console.error("Lỗi khi bắt đầu upload:", error);
+                showMessage(`Lỗi: ${error.message}`);
+                uploadStatus.textContent = 'Tải lên thất bại!';
+                uploadButtonText.textContent = 'Tải Lên Kỷ Niệm';
+                uploadLoader.style.display = 'none';
+                uploadForm.querySelector('button[type="submit"]').disabled = false;
+            }
+        });
+
+        // Khởi tạo Firebase khi trang tải xong
+        window.onload = initializeFirebase;
+    </script>
+</body>
+</html>
